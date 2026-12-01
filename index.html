@@ -1625,10 +1625,7 @@ function openTx(id) {
     fillCats(curType);
     fillLink();
   });
-  document.getElementById('saveTxTop') && (document.getElementById('saveTxTop').onclick = doSaveTx);
-  document.getElementById('saveTx') && (document.getElementById('saveTx').onclick = doSaveTx);
-  document.getElementById('closeSheetBtn').onclick = closeSheet;
-  document.const doSaveTx = () => {
+  const doSaveTx = () => {
     const amount = parseAmt(document.getElementById('txAmount').value);
     const date = document.getElementById('txDate').value;
     const category = document.getElementById('txCat').value;
@@ -1660,6 +1657,12 @@ function openTx(id) {
     } else toast('저장되었습니다');
     render();
   };
+  const saveTop = document.getElementById('saveTxTop');
+  const saveBtn = document.getElementById('saveTx');
+  const closeBtn = document.getElementById('closeSheetBtn');
+  if (saveTop) saveTop.onclick = doSaveTx;
+  if (saveBtn) saveBtn.onclick = doSaveTx;
+  if (closeBtn) closeBtn.onclick = closeSheet;
   document.getElementById('delTx')?.addEventListener('click', ()=>{
     if (!confirm('이 거래를 삭제할까요?')) return;
     state.data.transactions = state.data.transactions.filter(x=>x.id!==t.id);
