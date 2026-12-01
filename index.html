@@ -1484,8 +1484,13 @@ function openSheet(html) {
   requestAnimationFrame(()=> document.getElementById('sheet').classList.add('open'));
 }
 function closeSheet() {
-  document.getElementById('sheet').classList.remove('open');
-  document.getElementById('overlay').classList.add('hidden');
+  const sheet = document.getElementById('sheet');
+  const overlay = document.getElementById('overlay');
+  if (sheet) {
+    sheet.classList.remove('open');
+    sheet.style.transform = 'translateY(110%)';
+  }
+  if (overlay) overlay.classList.add('hidden');
 }
 
 function openTx(id) {
@@ -1645,6 +1650,7 @@ function openTx(id) {
     }
     save();
     closeSheet();
+    toast('저장됨');
     const ym = date.slice(0,7);
     const overs = checkBudgetAlerts(ym);
     if (curType==='expense' && overs.some(o=>o.cat===category)) {
