@@ -162,8 +162,9 @@
 
 <!-- 거래 입력 시트 -->
 <div id="overlay" class="fixed inset-0 bg-black/40 z-40 hidden"></div>
-<div id="sheet" class="modal-sheet fixed bottom-0 w-full max-w-[480px] bg-white rounded-t-2xl z-50 max-h-[90dvh] overflow-y-auto">
-  <div class="p-4" id="sheetBody"></div>
+<div id="sheet" class="modal-sheet fixed bottom-0 w-full max-w-[480px] bg-white rounded-t-2xl z-50 max-h-[90dvh] flex flex-col">
+  <div class="p-4 overflow-y-auto flex-1" id="sheetBody"></div>
+  <div id="sheetFooter" class="p-4 pt-2 border-t border-slate-100 bg-white"></div>
 </div>
 
 <div id="toastWrap" class="fixed left-1/2 -translate-x-1/2 z-[60] w-full max-w-[480px] px-4 pointer-events-none"
@@ -1464,6 +1465,14 @@ function bindViewEvents() {
 
 function openSheet(html) {
   document.getElementById('sheetBody').innerHTML = html;
+  const footer = document.getElementById('sheetFooter');
+  if (footer) {
+    footer.innerHTML = '';
+    const save = document.getElementById('saveTx');
+    const del = document.getElementById('delTx');
+    if (save) footer.appendChild(save);
+    if (del) footer.appendChild(del);
+  }
   document.getElementById('overlay').classList.remove('hidden');
   requestAnimationFrame(()=> document.getElementById('sheet').classList.add('open'));
 }
@@ -1508,10 +1517,8 @@ function openTx(id) {
       <input type="hidden" id="txLink" value="">
       <div id="txLinkBox" class="flex flex-wrap gap-1.5 mb-4"></div>
     </div>
-    <div class="sticky bottom-0 pt-2 pb-4" style="background:#fff">
-      <button id="saveTx" class="w-full py-3.5 rounded-xl bg-brand-600 text-white font-semibold">저장</button>
-      ${t? '<button id="delTx" class="w-full py-3 mt-2 rounded-xl bg-rose-50 text-rose-600 font-semibold">삭제</button>': ''}
-    </div>
+    <button id="saveTx" class="w-full py-3.5 rounded-xl bg-brand-600 text-white font-semibold">저장</button>
+    ${t? '<button id="delTx" class="w-full py-3 mt-2 rounded-xl bg-rose-50 text-rose-600 font-semibold">삭제</button>': ''}
   `);
   const fillCats = (tp) => {
     const hidden = document.getElementById('txCat');
