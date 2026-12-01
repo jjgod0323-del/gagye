@@ -353,25 +353,78 @@ function wrapCloud() {
 function b64utf8(str) {
   return btoa(unescape(encodeURIComponent(str)));
 }
-async function cloudCreate() {
-  const res = await fetch('https://sharemyhtml.com/api/upload', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fileName:'index.html', contentBase64: b64utf8(wrapCloud()) })
+const GH_OWNER = 'jjgod0323-del';
+const GH_REPO = 'gagye';
+const GH_FILE = 'data.json';
+
+function ghToken() {
+  return localStorage.getItem('gagye_gh_token') || '';
+}
+function setGhToken(tok) {
+  localStorage.setItem('gagye_gh_token', (tok||'').trim());
+}
+function ghHeaders() {
+  const h = { 'Accept': 'application/vnd.github+json' };
+  const tok = ghToken();
+  if (tok) h['Authorization'] = 'token ' + tok;
+  return h;
+}
+async function ghGetFile() {
+  const res = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE + '?t=' + Date.now(), {
+    headers: ghHeaders(), cache: 'no-store'
   });
-  if (!res.ok) throw new Error('방 생성 실패');
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('불러오기 실패 ' + res.status);
   return res.json();
 }
-async function cloudPut() {
-  let html;
-  try { html = wrapCloud(); } catch(e) { throw new Error('데이터 준비 실패: ' + e.message); }
-  const b64 = b64utf8(html);
-  const body = JSON.stringify({ fileName:'index.html', contentBase64: b64 });
-  if (body.length > 1500000) throw new Error('데이터가 너무 큽니다 (' + Math.round(body.length/1000) + 'KB)');
-  const res = await fetch('https://sharemyhtml.com/api/pages/' + encodeURIComponent(state.profile.binId), {
+async function cloudCreate() {
+  if (!ghToken()) throw new Error('토큰이 없습니다');
+  const payload = {
+    app: 'gagye-note',
+    v: 3,
+    updatedAt: Date.now(),
+    from: myName(),
+    data: innerDoc()
+  };
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const existing = await ghGetFile();
+  const body = { message: 'gagye sync', content };
+  if (existing && existing.sha) body.sha = existing.sha;
+  const res = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', 'X-Edit-Token': state.profile.pin },
-    body
+    headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()),
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(()=>'');
+    throw new Error('방 생성 실패 ' + res.status + ' ' + txt.slice(0,60));
+  }
+  return { slug: GH_REPO, editToken: 'github' };
+}
+async function cloudGet() {
+  const file = await ghGetFile();
+  if (!file || !file.content) throw new Error('공유 데이터 없음');
+  const raw = JSON.parse(decodeURIComponent(escape(atob(file.content.replace(/\n/g,'')))));
+  if (raw.app && raw.app !== 'gagye-note') throw new Error('가계노트 방이 아닙니다');
+  return raw.data || raw;
+}
+async function cloudPut() {
+  if (!ghToken()) throw new Error('토큰이 없습니다');
+  const payload = {
+    app: 'gagye-note',
+    v: 3,
+    updatedAt: Date.now(),
+    from: myName(),
+    data: innerDoc()
+  };
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+  const existing = await ghGetFile();
+  const body = { message: 'gagye sync', content };
+  if (existing && existing.sha) body.sha = existing.sha;
+  const res = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE, {
+    method: 'PUT',
+    headers: Object.assign({ 'Content-Type': 'application/json' }, ghHeaders()),
+    body: JSON.stringify(body)
   });
   if (res.status === 429) {
     await new Promise(r => setTimeout(r, 4000));
@@ -379,34 +432,10 @@ async function cloudPut() {
   }
   if (!res.ok) {
     const txt = await res.text().catch(()=>'');
-    const hint = (res.status===401||res.status===403) ? ' (방 코드 불일치)' : '';
-    throw new Error('올리기 실패 ' + res.status + hint + (txt ? ' ' + txt.slice(0,40) : ''));
+    throw new Error('올리기 실패 ' + res.status + ' ' + txt.slice(0,40));
   }
   return true;
 }
-async function cloudGet() {
-  const res = await fetch('https://sharemyhtml.com/p/' + encodeURIComponent(state.profile.binId) + '?t=' + Date.now(), { cache:'no-store' });
-  if (!res.ok) throw new Error('불러오기 실패');
-  const text = (await res.text()).trim();
-  // prefer embedded script
-  const re = new RegExp('<script type="application/json" id="gagye-data">([\\s\\S]*?)<\\/script>', 'g');
-  let m, last;
-  while ((m = re.exec(text))) last = m;
-  let raw;
-  if (last && last[1].trim().startsWith('{')) {
-    try { raw = JSON.parse(last[1]); } catch(e) { raw = null; }
-  }
-  if (!raw) {
-    // legacy: whole page is JSON
-    const start = text.indexOf('{');
-    const end = text.lastIndexOf('}');
-    if (start<0 || end<start) throw new Error('공유 데이터 없음');
-    raw = JSON.parse(text.slice(start, end+1));
-  }
-  if (raw.app && raw.app !== 'gagye-note') throw new Error('가계노트 방이 아닙니다');
-  return raw.data || raw;
-}
-let _pushTimer = null;
 function schedulePush() {
   if (!isLinked()) return;
   clearTimeout(_pushTimer);
@@ -449,6 +478,11 @@ function saveQuiet() {
   localStorage.setItem(KEY, JSON.stringify(state.data));
 }
 async function createRoom() {
+  if (!ghToken()) {
+    const tok = prompt('GitHub 토큰을 붙여넣으세요 (한 번만)');
+    if (!tok || !tok.trim()) return;
+    setGhToken(tok.trim());
+  }
   toast('공유 방 만드는 중...');
   const j = await cloudCreate();
   state.profile.binId = j.slug;
@@ -467,10 +501,13 @@ async function createRoom() {
   toast('방이 만들어졌습니다. 방 코드를 아내에게 보내세요');
 }
 async function joinRoom() {
-  const parsed = parseRoomCode(document.getElementById('roomCodeInp')?.value);
-  if (!parsed) { toast('방 코드 형식이 아닙니다', 'warn'); return; }
-  state.profile.binId = parsed.binId;
-  state.profile.pin = parsed.pin;
+  if (!ghToken()) {
+    const tok = prompt('GitHub 토큰을 붙여넣으세요 (한 번만)');
+    if (!tok || !tok.trim()) return;
+    setGhToken(tok.trim());
+  }
+  state.profile.binId = GH_REPO;
+  state.profile.pin = 'github';
   state.profile.canEdit = true;
   saveProfile();
   const mem = state.data.members || [];
