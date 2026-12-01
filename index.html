@@ -1508,8 +1508,10 @@ function openTx(id) {
       <input type="hidden" id="txLink" value="">
       <div id="txLinkBox" class="flex flex-wrap gap-1.5 mb-4"></div>
     </div>
-    <button id="saveTx" class="w-full py-3 rounded-xl bg-brand-600 text-white font-semibold mb-2">저장</button>
-    ${t? '<button id="delTx" class="w-full py-3 rounded-xl bg-rose-50 text-rose-600 font-semibold mb-6">삭제</button>': '<div class="mb-6"></div>'}
+    <div class="sticky bottom-0 pt-2 pb-4" style="background:#fff">
+      <button id="saveTx" class="w-full py-3.5 rounded-xl bg-brand-600 text-white font-semibold">저장</button>
+      ${t? '<button id="delTx" class="w-full py-3 mt-2 rounded-xl bg-rose-50 text-rose-600 font-semibold">삭제</button>': ''}
+    </div>
   `);
   const fillCats = (tp) => {
     const hidden = document.getElementById('txCat');
