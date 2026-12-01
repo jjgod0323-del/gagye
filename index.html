@@ -1504,6 +1504,7 @@ function openTx(id) {
     </div>
     <label class="text-xs text-slate-500">금액</label>
     <input id="txAmount" type="text" inputmode="numeric" class="w-full text-2xl font-bold border-b border-slate-200 py-2 mb-3 outline-none" placeholder="0" value="${t?fmtAmt(t.amount):''}">
+    <button type="button" id="saveTxTop" class="w-full py-3.5 mb-3 rounded-xl bg-brand-600 text-white font-semibold active:opacity-80">저장</button>
     <label class="text-xs text-slate-500">날짜</label>
     <input id="txDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 mb-3" value="${t?t.date:(state.tab==='cal' && state.calDay ? state.calDay : todayStr())}">
     <label class="text-xs text-slate-500">카테고리</label>
@@ -1619,8 +1620,10 @@ function openTx(id) {
     fillCats(curType);
     fillLink();
   });
+  document.getElementById('saveTxTop') && (document.getElementById('saveTxTop').onclick = doSaveTx);
+  document.getElementById('saveTx') && (document.getElementById('saveTx').onclick = doSaveTx);
   document.getElementById('closeSheetBtn').onclick = closeSheet;
-  document.getElementById('saveTx').onclick = () => {
+  document.const doSaveTx = () => {
     const amount = parseAmt(document.getElementById('txAmount').value);
     const date = document.getElementById('txDate').value;
     const category = document.getElementById('txCat').value;
