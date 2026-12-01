@@ -31,10 +31,10 @@
       right: 0;
       margin-left: auto;
       margin-right: auto;
-      transform: translateY(110%);
-      transition: transform .28s ease;
+      bottom: -110%;
+      transition: bottom .28s ease;
     }
-    .modal-sheet.open { transform: translateY(0); }
+    .modal-sheet.open { bottom: 0; }
     .toast { animation: toastIn .25s ease; }
     @keyframes toastIn { from { opacity:0; transform:translateY(8px);} to {opacity:1; transform:none;} }
     input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
@@ -1488,7 +1488,7 @@ function closeSheet() {
   const overlay = document.getElementById('overlay');
   if (sheet) {
     sheet.classList.remove('open');
-    sheet.style.transform = 'translateY(110%)';
+    sheet.style.bottom = '-110%';
   }
   if (overlay) overlay.classList.add('hidden');
 }
@@ -1509,7 +1509,7 @@ function openTx(id) {
     </div>
     <label class="text-xs text-slate-500">금액</label>
     <input id="txAmount" type="text" inputmode="numeric" class="w-full text-2xl font-bold border-b border-slate-200 py-2 mb-3 outline-none" placeholder="0" value="${t?fmtAmt(t.amount):''}">
-    <button type="button" id="saveTxTop" class="w-full py-3.5 mb-3 rounded-xl bg-brand-600 text-white font-semibold active:opacity-80">저장</button>
+    <button type="button" id="saveTxTop" class="w-full py-4 mb-3 rounded-xl bg-brand-600 text-white text-lg font-bold active:opacity-80" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent">저장</button>
     <label class="text-xs text-slate-500">날짜</label>
     <input id="txDate" type="date" class="w-full border border-slate-200 rounded-xl px-3 py-2 mb-3" value="${t?t.date:(state.tab==='cal' && state.calDay ? state.calDay : todayStr())}">
     <label class="text-xs text-slate-500">카테고리</label>
@@ -1530,7 +1530,7 @@ function openTx(id) {
       <input type="hidden" id="txLink" value="">
       <div id="txLinkBox" class="flex flex-wrap gap-1.5 mb-4"></div>
     </div>
-    <button id="saveTx" class="w-full py-3.5 rounded-xl bg-brand-600 text-white font-semibold">저장</button>
+    <button type="button" id="saveTx" class="w-full py-4 rounded-xl bg-brand-600 text-white text-lg font-bold" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent">저장</button>
     ${t? '<button id="delTx" class="w-full py-3 mt-2 rounded-xl bg-rose-50 text-rose-600 font-semibold">삭제</button>': ''}
   `);
   const fillCats = (tp) => {
@@ -1657,11 +1657,14 @@ function openTx(id) {
     } else toast('저장되었습니다');
     render();
   };
-  const saveTop = document.getElementById('saveTxTop');
-  const saveBtn = document.getElementById('saveTx');
+  const bindSave = (el) => {
+    if (!el) return;
+    el.onclick = doSaveTx;
+    el.ontouchend = (e) => { e.preventDefault(); doSaveTx(); };
+  };
+  bindSave(document.getElementById('saveTxTop'));
+  bindSave(document.getElementById('saveTx'));
   const closeBtn = document.getElementById('closeSheetBtn');
-  if (saveTop) saveTop.onclick = doSaveTx;
-  if (saveBtn) saveBtn.onclick = doSaveTx;
   if (closeBtn) closeBtn.onclick = closeSheet;
   document.getElementById('delTx')?.addEventListener('click', ()=>{
     if (!confirm('이 거래를 삭제할까요?')) return;
