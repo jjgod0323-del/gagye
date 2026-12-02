@@ -20,12 +20,12 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      padding-bottom: calc(96px + var(--safe-b));
+      padding-bottom: calc(160px + var(--safe-b));
       overscroll-behavior: contain;
       contain: layout style;
     }
-    .nav-safe { padding-bottom: 24px; }
-    .bottom-nav { padding-bottom: var(--safe-b); }
+    .nav-safe { padding-bottom: 48px; }
+    .bottom-nav { padding-bottom: calc(12px + var(--safe-b)); }
     .modal-sheet {
       left: 0;
       right: 0;
@@ -130,7 +130,7 @@
   <main class="nav-safe px-3 pt-3 pb-4" id="views"></main>
 
   <button id="fab" class="fixed left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full bg-brand-600 text-white text-3xl shadow-lg leading-none"
-          style="bottom: calc(76px + var(--safe-b))">+</button>
+          style="bottom: calc(100px + var(--safe-b))">+</button>
   <div id="scrollBtns" class="fixed z-30" style="right:10px;bottom:calc(148px + var(--safe-b))">
     <button type="button" id="scrollTop" class="w-9 h-9 mb-1 rounded-full bg-white shadow text-slate-700" aria-label="맨 위로">↑</button>
     <button type="button" id="scrollBottom" class="w-9 h-9 rounded-full bg-white shadow text-slate-700" aria-label="맨 아래로">↓</button>
