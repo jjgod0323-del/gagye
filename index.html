@@ -20,7 +20,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      padding-bottom: calc(160px + var(--safe-b));
+      padding-bottom: calc(220px + var(--safe-b));
       overscroll-behavior: contain;
       contain: layout style;
     }
@@ -130,13 +130,13 @@
   <main class="nav-safe px-3 pt-3 pb-4" id="views"></main>
 
   <button id="fab" class="fixed left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full bg-brand-600 text-white text-3xl shadow-lg leading-none"
-          style="bottom: calc(100px + var(--safe-b))">+</button>
+          style="bottom: calc(130px + var(--safe-b))">+</button>
   <div id="scrollBtns" class="fixed z-30" style="right:10px;bottom:calc(148px + var(--safe-b))">
     <button type="button" id="scrollTop" class="w-9 h-9 mb-1 rounded-full bg-white shadow text-slate-700" aria-label="맨 위로">↑</button>
     <button type="button" id="scrollBottom" class="w-9 h-9 rounded-full bg-white shadow text-slate-700" aria-label="맨 아래로">↓</button>
   </div>
 
-  <nav class="bottom-nav fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 z-20">
+  <nav class="bottom-nav fixed left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-slate-200 z-20" style="bottom: calc(20px + var(--safe-b))">
     <div class="grid grid-cols-6 text-[10px] text-slate-400">
       <button data-tab="home" class="tab-btn py-2.5 text-brand-700">
         <div class="text-lg">🏠</div>홈
@@ -1473,8 +1473,8 @@ function bindViewEvents() {
 function openSheet(html) {
   const sheet = document.getElementById('sheet');
   const overlay = document.getElementById('overlay');
-  if (sheet) sheet.style.display = '';
-  if (overlay) overlay.style.display = '';
+  if (sheet) { sheet.style.display = ''; sheet.style.visibility = ''; }
+  if (overlay) { overlay.style.display = ''; }
   document.getElementById('sheetBody').innerHTML = html;
   const footer = document.getElementById('sheetFooter');
   if (footer) {
@@ -1493,11 +1493,13 @@ function closeSheet() {
   if (sheet) {
     sheet.classList.remove('open');
     sheet.style.display = 'none';
+    sheet.style.visibility = 'hidden';
   }
   if (overlay) {
     overlay.classList.add('hidden');
     overlay.style.display = 'none';
   }
+  document.body.style.overflow = '';
 }
 
 function openTx(id) {
@@ -1652,8 +1654,8 @@ function openTx(id) {
     } else {
       state.data.transactions.push({id:uid(), amount, date, type:curType, category, memo, who, incomeLink, vehicle, updatedAt: Date.now(), rev: 1});
     }
-    save();
     closeSheet();
+    save();
     toast('저장됨');
     const ym = date.slice(0,7);
     const overs = checkBudgetAlerts(ym);
