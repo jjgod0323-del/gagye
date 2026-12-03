@@ -1540,7 +1540,7 @@ function openTx(id) {
       <div id="txLinkBox" class="flex flex-wrap gap-1.5 mb-4"></div>
     </div>
     <button type="button" id="saveTx" class="w-full py-4 rounded-xl bg-brand-600 text-white text-lg font-bold" style="touch-action:manipulation;-webkit-tap-highlight-color:transparent">저장</button>
-    ${t? '<button id="delTx" class="w-full py-3 mt-2 rounded-xl bg-rose-50 text-rose-600 font-semibold">삭제</button>': ''}
+    ${t? '<button type="button" id="delTx" class="w-full py-4 mt-2 rounded-xl bg-rose-50 text-rose-600 text-lg font-bold" style="touch-action:manipulation">삭제</button>': ''}
   `);
   const fillCats = (tp) => {
     const hidden = document.getElementById('txCat');
@@ -1675,12 +1675,20 @@ function openTx(id) {
   bindSave(document.getElementById('saveTx'));
   const closeBtn = document.getElementById('closeSheetBtn');
   if (closeBtn) closeBtn.onclick = closeSheet;
-  document.getElementById('delTx')?.addEventListener('click', ()=>{
+  const doDelTx = () => {
     if (!confirm('이 거래를 삭제할까요?')) return;
+    closeSheet();
     state.data.transactions = state.data.transactions.filter(x=>x.id!==t.id);
     state.data.deletedIds = [...(state.data.deletedIds||[]), t.id];
-    save(); closeSheet(); render(); toast('삭제되었습니다');
-  });
+    save();
+    render();
+    toast('삭제되었습니다');
+  };
+  const delBtn = document.getElementById('delTx');
+  if (delBtn) {
+    delBtn.onclick = doDelTx;
+    delBtn.ontouchend = (e) => { e.preventDefault(); doDelTx(); };
+  }
 }
 
 function openRecurring(id) {
