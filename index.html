@@ -1473,8 +1473,8 @@ function bindViewEvents() {
 function openSheet(html) {
   const sheet = document.getElementById('sheet');
   const overlay = document.getElementById('overlay');
-  if (sheet) { sheet.style.display = ''; sheet.style.visibility = ''; }
-  if (overlay) { overlay.style.display = ''; }
+  if (sheet) { sheet.style.display = ''; sheet.style.visibility = ''; sheet.style.pointerEvents = ''; sheet.style.bottom = ''; }
+  if (overlay) { overlay.style.display = ''; overlay.style.pointerEvents = ''; }
   document.getElementById('sheetBody').innerHTML = html;
   const footer = document.getElementById('sheetFooter');
   if (footer) {
@@ -1488,18 +1488,26 @@ function openSheet(html) {
   requestAnimationFrame(()=> document.getElementById('sheet').classList.add('open'));
 }
 function closeSheet() {
+  try { document.activeElement && document.activeElement.blur(); } catch(e) {}
   const sheet = document.getElementById('sheet');
   const overlay = document.getElementById('overlay');
   if (sheet) {
     sheet.classList.remove('open');
     sheet.style.display = 'none';
     sheet.style.visibility = 'hidden';
+    sheet.style.bottom = '-110%';
+    sheet.style.pointerEvents = 'none';
   }
   if (overlay) {
     overlay.classList.add('hidden');
     overlay.style.display = 'none';
+    overlay.style.pointerEvents = 'none';
   }
   document.body.style.overflow = '';
+  setTimeout(() => {
+    if (sheet) sheet.style.display = 'none';
+    if (overlay) overlay.style.display = 'none';
+  }, 50);
 }
 
 function openTx(id) {
@@ -1665,6 +1673,7 @@ function openTx(id) {
       toast('장보기+외식 합계 예산이 초과되었습니다','warn');
     } else toast('저장되었습니다');
     render();
+    closeSheet();
   };
   const bindSave = (el) => {
     if (!el) return;
