@@ -421,7 +421,7 @@ async function cloudPut() {
     const body = { message: 'gagye sync', content };
     if (existing && existing.sha) body.sha = existing.sha;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const timer = setTimeout(() => ctrl.abort(), 15000);
     let res;
     try {
       res = await fetch('https://api.github.com/repos/' + GH_OWNER + '/' + GH_REPO + '/contents/' + GH_FILE, {
@@ -471,13 +471,13 @@ async function syncNow(opts={}) {
     return true;
   } catch(e) {
     state.lastSyncErr = String(e.message||e);
-    toast('동기화 실패: ' + state.lastSyncErr, 'err');
+    if (!opts.silent) toast('동기화 실패: ' + state.lastSyncErr, 'err');
     return false;
   } finally {
     state.syncing = false;
     if (state.needSync) {
       state.needSync = false;
-      setTimeout(() => syncNow({silent:true}), 200);
+      setTimeout(() => syncNow({silent:true}), 1500);
     }
   }
 }
@@ -543,7 +543,7 @@ function startPoll() {
   _poll = setInterval(() => {
     if (document.visibilityState === 'hidden') return;
     syncNow({silent:true});
-  }, 30000);
+  }, 45000);
   document.removeEventListener('visibilitychange', onVisSync);
   if (linkVehiclesFromMemo(state.data)) saveQuiet();
   document.addEventListener('visibilitychange', onVisSync);
