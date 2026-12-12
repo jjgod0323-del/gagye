@@ -1666,6 +1666,8 @@ function openTx(id) {
     closeSheet();
     save();
     toast('저장됨');
+    render();
+    setTimeout(() => location.reload(), 400);
     const ym = date.slice(0,7);
     const overs = checkBudgetAlerts(ym);
     if (curType==='expense' && overs.some(o=>o.cat===category)) {
@@ -1694,7 +1696,7 @@ function openTx(id) {
     render();
     closeSheet();
     toast('삭제되었습니다');
-    setTimeout(closeSheet, 100);
+    setTimeout(() => location.reload(), 400);
   };
   const delBtn = document.getElementById('delTx');
   if (delBtn) {
