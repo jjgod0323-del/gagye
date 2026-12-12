@@ -1473,7 +1473,7 @@ function bindViewEvents() {
 function openSheet(html) {
   const sheet = document.getElementById('sheet');
   const overlay = document.getElementById('overlay');
-  if (sheet) { sheet.style.display = ''; sheet.style.visibility = ''; sheet.style.pointerEvents = ''; sheet.style.bottom = ''; }
+  if (sheet) { sheet.style.display = ''; sheet.style.visibility = ''; sheet.style.pointerEvents = ''; sheet.style.bottom = ''; sheet.style.height = ''; }
   if (overlay) { overlay.style.display = ''; overlay.style.pointerEvents = ''; }
   document.getElementById('sheetBody').innerHTML = html;
   const footer = document.getElementById('sheetFooter');
@@ -1491,12 +1491,17 @@ function closeSheet() {
   try { document.activeElement && document.activeElement.blur(); } catch(e) {}
   const sheet = document.getElementById('sheet');
   const overlay = document.getElementById('overlay');
+  const body = document.getElementById('sheetBody');
+  const footer = document.getElementById('sheetFooter');
+  if (body) body.innerHTML = '';
+  if (footer) footer.innerHTML = '';
   if (sheet) {
     sheet.classList.remove('open');
     sheet.style.display = 'none';
     sheet.style.visibility = 'hidden';
     sheet.style.bottom = '-110%';
     sheet.style.pointerEvents = 'none';
+    sheet.style.height = '0';
   }
   if (overlay) {
     overlay.classList.add('hidden');
@@ -1504,10 +1509,6 @@ function closeSheet() {
     overlay.style.pointerEvents = 'none';
   }
   document.body.style.overflow = '';
-  setTimeout(() => {
-    if (sheet) sheet.style.display = 'none';
-    if (overlay) overlay.style.display = 'none';
-  }, 50);
 }
 
 function openTx(id) {
@@ -1691,7 +1692,9 @@ function openTx(id) {
     state.data.deletedIds = [...(state.data.deletedIds||[]), t.id];
     save();
     render();
+    closeSheet();
     toast('삭제되었습니다');
+    setTimeout(closeSheet, 100);
   };
   const delBtn = document.getElementById('delTx');
   if (delBtn) {
