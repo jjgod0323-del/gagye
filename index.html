@@ -127,6 +127,11 @@
     </div>
   </header>
 
+  <div id="searchBar" class="hidden px-3 pt-2">
+    <input id="txSearch" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off"
+      class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white"
+      placeholder="내역 검색 (메모, 카테고리, 이름, 금액)">
+  </div>
   <main class="nav-safe px-3 pt-3 pb-4" id="views"></main>
 
   <button id="fab" class="fixed left-1/2 -translate-x-1/2 z-30 w-14 h-14 rounded-full bg-brand-600 text-white text-3xl shadow-lg leading-none"
@@ -732,6 +737,8 @@ function shiftMonth(d) {
 
 function render() {
   document.getElementById('monthLabel').textContent = state.ym.replace('-','년 ') + '월';
+  const bar = document.getElementById('searchBar');
+  if (bar) bar.classList.toggle('hidden', state.tab !== 'list');
   const v = document.getElementById('views');
   if (state.tab !== 'stats') destroyCharts();
   if (state.tab==='home') v.innerHTML = viewHome();
@@ -896,13 +903,7 @@ function viewList() {
   const viewInc = sum(list,'income');
   const viewExp = sum(list,'expense');
   return `
-    <div class="mb-3">
-      <input id="txSearch" type="search" inputmode="search" enterkeyhint="search"
-        class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white"
-        placeholder="내역 검색 (메모, 카테고리, 이름, 금액)"
-        value="${(state.listQuery||'').replace(/"/g,'"')}">
-      ${q ? `<div class="text-[11px] text-slate-400 mt-1">${list.length}건 · 전체 기간에서 검색</div>` : ''}
-    </div>
+    <div id="searchCount" class="text-[11px] text-slate-400 mb-2 ${q?'':'hidden'}">${list.length}건 · 전체 기간에서 검색</div>
     <div class="grid grid-cols-3 gap-2 mb-3">
       <button type="button" data-filter="income" class="bg-white rounded-2xl p-3 shadow-sm text-left ${f==='income'?'border border-emerald-500':''}">
         <div class="text-[11px] text-slate-400">이 달 수입</div>
@@ -1381,19 +1382,29 @@ function viewMore() {
 
 function bindViewEvents() {
   const search = document.getElementById('txSearch');
-  if (search) {
+  if (search && !search.dataset.bound) {
+    search.dataset.bound = '1';
     let composing = false;
+    let timer = null;
     const apply = () => {
       if (composing) return;
       state.listQuery = search.value;
       render();
-      const again = document.getElementById('txSearch');
-      if (again) again.focus();
     };
-    search.addEventListener('compositionstart', () => { composing = true; });
-    search.addEventListener('compositionend', () => { composing = false; apply(); });
-    search.addEventListener('input', () => { if (!composing) apply(); });
-    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { composing = false; apply(); search.blur(); } });
+    search.addEventListener('compositionstart', () => { composing = true; clearTimeout(timer); });
+    search.addEventListener('compositionend', () => {
+      composing = false;
+      clearTimeout(timer);
+      timer = setTimeout(apply, 80);
+    });
+    search.addEventListener('input', () => {
+      if (composing) return;
+      clearTimeout(timer);
+      timer = setTimeout(apply, 200);
+    });
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { composing = false; clearTimeout(timer); apply(); }
+    });
   }
   document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
     state.listFilter = b.dataset.filter;
