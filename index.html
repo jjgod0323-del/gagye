@@ -188,6 +188,7 @@ const state = {
   editId: null,
   charts: {},
   listFilter: 'all',
+  listQuery: '',
   listFold: {},
   listFoldAll: false,
   pieLegendOpen: true,
@@ -843,9 +844,16 @@ function matchListFilter(t, f) {
   return true;
 }
 function viewList() {
-  const all = monthTx(state.ym).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+  const q = (state.listQuery || '').trim().toLowerCase();
+  const source = q ? (state.data.transactions||[]) : monthTx(state.ym);
+  const all = source.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
   const f = state.listFilter || 'all';
-  const list = all.filter(t => matchListFilter(t, f));
+  const list = all.filter(t => {
+    if (!matchListFilter(t, f)) return false;
+    if (!q) return true;
+    const blob = [t.category, t.memo, t.who, t.date, t.vehicle, vehicleOf(t), String(t.amount||''), won(t.amount)].join(' ').toLowerCase();
+    return blob.includes(q);
+  });
   const groups = {};
   list.forEach(t => { (groups[t.date] ||= []).push(t); });
   const dates = Object.keys(groups).sort((a,b)=>b.localeCompare(a));
@@ -888,6 +896,13 @@ function viewList() {
   const viewInc = sum(list,'income');
   const viewExp = sum(list,'expense');
   return `
+    <div class="mb-3">
+      <input id="txSearch" type="search" inputmode="search" enterkeyhint="search"
+        class="w-full border border-slate-200 rounded-xl px-3 py-2.5 text-sm bg-white"
+        placeholder="내역 검색 (메모, 카테고리, 이름, 금액)"
+        value="${(state.listQuery||'').replace(/"/g,'"')}">
+      ${q ? `<div class="text-[11px] text-slate-400 mt-1">${list.length}건 · 전체 기간에서 검색</div>` : ''}
+    </div>
     <div class="grid grid-cols-3 gap-2 mb-3">
       <button type="button" data-filter="income" class="bg-white rounded-2xl p-3 shadow-sm text-left ${f==='income'?'border border-emerald-500':''}">
         <div class="text-[11px] text-slate-400">이 달 수입</div>
@@ -1365,6 +1380,17 @@ function viewMore() {
 }
 
 function bindViewEvents() {
+  const search = document.getElementById('txSearch');
+  if (search) {
+    search.oninput = () => {
+      state.listQuery = search.value;
+      const pos = search.selectionStart;
+      render();
+      const again = document.getElementById('txSearch');
+      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch(e) {} }
+    };
+    search.onkeydown = (e) => { if (e.key === 'Enter') search.blur(); };
+  }
   document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
     state.listFilter = b.dataset.filter;
     render();
