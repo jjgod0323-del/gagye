@@ -1382,14 +1382,18 @@ function viewMore() {
 function bindViewEvents() {
   const search = document.getElementById('txSearch');
   if (search) {
-    search.oninput = () => {
+    let composing = false;
+    const apply = () => {
+      if (composing) return;
       state.listQuery = search.value;
-      const pos = search.selectionStart;
       render();
       const again = document.getElementById('txSearch');
-      if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch(e) {} }
+      if (again) again.focus();
     };
-    search.onkeydown = (e) => { if (e.key === 'Enter') search.blur(); };
+    search.addEventListener('compositionstart', () => { composing = true; });
+    search.addEventListener('compositionend', () => { composing = false; apply(); });
+    search.addEventListener('input', () => { if (!composing) apply(); });
+    search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { composing = false; apply(); search.blur(); } });
   }
   document.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
     state.listFilter = b.dataset.filter;
