@@ -848,6 +848,9 @@ function matchListFilter(t, f) {
     if (sub) return vehicleOf(t) === sub;
     return true;
   }
+  if (f.startsWith('link:')) {
+    return t.type==='expense' && (t.incomeLink||'') === f.slice(5);
+  }
   return true;
 }
 function viewList() {
@@ -879,7 +882,15 @@ function viewList() {
   const shopSum = sumCat('장보기');
   const outSum = sumCat('외식');
   let summary = '';
-  if (f==='food') {
+  if (f.startsWith('link:')) {
+    const name = f.slice(5);
+    const rows = all.filter(t => t.type==='expense' && t.incomeLink===name);
+    const total = rows.reduce((a,t)=>a+Number(t.amount||0),0);
+    summary = `<div class="bg-white rounded-2xl p-3 shadow-sm mb-3 text-xs">
+      <div class="font-semibold mb-1">${name}에서 나간 지출</div>
+      <div class="text-slate-500">${rows.length}건 · 합계 <b class="text-rose-500">-${won(total)}</b></div>
+    </div>`;
+  } else if (f==='food') {
     summary = `<div class="bg-white rounded-2xl p-3 shadow-sm mb-3 text-xs"><div class="font-semibold mb-1">장보기 + 외식</div><div class="text-slate-500">이 달 합계 <b class="text-rose-500">${won(shopSum+outSum)}</b> · 장보기 ${won(shopSum)} · 외식 ${won(outSum)}</div></div>`;
   } else if (f.startsWith('cat:')) {
     const rest = f.slice(4);
@@ -924,6 +935,13 @@ function viewList() {
       ${chip('expense', '지출 '+nExp)}
       ${chip('income', '수입 '+nInc)}
       ${chip('food', '장보기+외식 '+(nShop+nOut))}
+    </div>
+    <div class="text-[11px] text-slate-400 mb-1">어느 수입에서 나갔나</div>
+    <div class="flex flex-wrap gap-1.5 mb-2">
+      ${incCats.map(c => {
+        const n = all.filter(t=>t.type==='expense' && t.incomeLink===c).length;
+        return chip('link:'+c, c+'에서 나간 지출 '+n);
+      }).join('')}
     </div>
     <div class="text-[11px] text-slate-400 mb-1">지출 카테고리</div>
     <div class="flex flex-wrap gap-1.5 mb-2">
