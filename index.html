@@ -560,7 +560,7 @@ function startPoll() {
   _poll = setInterval(() => {
     if (document.visibilityState === 'hidden') return;
     syncNow({silent:true});
-  }, 15000);
+  }, 30000);
   document.removeEventListener('visibilitychange', onVisSync);
   if (linkVehiclesFromMemo(state.data)) saveQuiet();
   document.addEventListener('visibilitychange', onVisSync);
