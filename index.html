@@ -414,7 +414,19 @@ async function cloudGet() {
 }
 async function cloudPut() {
   if (!ghToken()) throw new Error('토큰이 없습니다');
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const existing = await ghGetFile();
+    if (existing && existing.content) {
+      try {
+        const raw = JSON.parse(decodeURIComponent(escape(atob(existing.content.replace(/\n/g,'')))));
+        const remote = raw.data || raw;
+        if (remote && remote.transactions) {
+          state.data = { ...state.data, ...mergeData(state.data, remote) };
+          linkVehiclesFromMemo(state.data);
+          saveQuiet();
+        }
+      } catch(e) {}
+    }
     const payload = {
       app: 'gagye-note',
       v: 3,
@@ -423,7 +435,6 @@ async function cloudPut() {
       data: innerDoc()
     };
     const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-    const existing = await ghGetFile();
     const body = { message: 'gagye sync', content };
     if (existing && existing.sha) body.sha = existing.sha;
     const ctrl = new AbortController();
@@ -549,7 +560,7 @@ function startPoll() {
   _poll = setInterval(() => {
     if (document.visibilityState === 'hidden') return;
     syncNow({silent:true});
-  }, 45000);
+  }, 15000);
   document.removeEventListener('visibilitychange', onVisSync);
   if (linkVehiclesFromMemo(state.data)) saveQuiet();
   document.addEventListener('visibilitychange', onVisSync);
@@ -1343,6 +1354,7 @@ function viewMore() {
         <div class="text-[11px] text-slate-500 mb-1">방 코드</div>
         <div class="font-mono text-xs break-all bg-slate-100 rounded-xl px-3 py-2 mb-2">${roomCode()}</div>
         <button id="copyRoom" class="w-full py-2.5 rounded-xl bg-brand-600 text-white text-sm font-semibold mb-2">방 코드 복사해서 보내기</button>
+        <div class="text-[11px] text-slate-500 mb-2">${state.lastSyncOk ? '마지막 동기화 ' + new Date(state.lastSyncOk).toLocaleString('ko-KR') : '아직 동기화 없음'}${state.lastSyncErr ? ' · <span class="text-rose-500">'+state.lastSyncErr+'</span>' : ''}</div>
         <button id="syncNowBtn" class="w-full py-2.5 rounded-xl bg-slate-100 text-sm font-semibold mb-2">지금 동기화</button>
         <button id="leaveRoom" class="w-full py-2.5 rounded-xl text-rose-500 text-sm mb-3">연결 끊기</button>
       `:`
